@@ -16,47 +16,34 @@ class AaregClient(
     cacheConfig: LocalCache.Config,
     private val getAccessToken: () -> String,
 ) {
-    private val url = "$baseUrl/api/v2/arbeidstaker/arbeidsforhold?arbeidsforholdstatus=AVSLUTTET,AKTIV,FREMTIDIG"
+    private val url = "$baseUrl/api/v2/arbeidstaker/arbeidsforholdoversikt?arbeidsforholdstatus=AVSLUTTET,AKTIV"
     private val httpClient = createHttpClient()
-    private val cache = LocalCache<List<Arbeidsforhold>>(cacheConfig)
+    private val cache = LocalCache<ArbeidsforholdOversikt>(cacheConfig)
 
-    suspend fun hentAnsettelsesperioder(
-        fnr: String,
-        callId: String,
-    ): Map<Orgnr, Set<Periode>> =
-        hentArbeidsforholdPerOrgnr(fnr, callId)
+    suspend fun hentAnsettelsesperioder(fnr: String): Map<Orgnr, Set<Periode>> =
+        hentArbeidsforholdPerOrgnr(fnr)
             .mapValues { (_, arbeidsforholdListe) ->
                 arbeidsforholdListe
-                    .map { Periode(fom = it.ansettelsesperiode.startdato, tom = it.ansettelsesperiode.sluttdato) }
+                    .map { Periode(fom = it.startdato, tom = it.sluttdato) }
                     .toSet()
             }
 
-    suspend fun hentAnsettelsesforhold(
-        fnr: String,
-        callId: String,
-    ): Map<Orgnr, List<Ansettelsesforhold>> =
-        hentArbeidsforholdPerOrgnr(fnr, callId)
+    suspend fun hentAnsettelsesforhold(fnr: String): Map<Orgnr, List<Ansettelsesforhold>> =
+        hentArbeidsforholdPerOrgnr(fnr)
             .mapValues { (_, arbeidsforholdListe) ->
                 arbeidsforholdListe
                     .map {
-                        val gjeldendeDetalj =
-                            it.ansettelsesdetaljer.first { detalj ->
-                                detalj.rapporteringsmaaneder?.til == null
-                            }
                         Ansettelsesforhold(
-                            startdato = it.ansettelsesperiode.startdato,
-                            sluttdato = it.ansettelsesperiode.sluttdato,
-                            yrkeskode = gjeldendeDetalj.yrke?.kode,
-                            yrkesbeskrivelse = gjeldendeDetalj.yrke?.beskrivelse,
-                            stillingsprosent = gjeldendeDetalj.avtaltStillingsprosent,
+                            startdato = it.startdato,
+                            sluttdato = it.sluttdato,
+                            yrkeskode = it.yrke.kode,
+                            yrkesbeskrivelse = it.yrke.beskrivelse,
+                            stillingsprosent = it.avtaltStillingsprosent,
                         )
                     }
             }
 
-    private suspend fun hentArbeidsforholdPerOrgnr(
-        fnr: String,
-        callId: String,
-    ): Map<Orgnr, List<Arbeidsforhold>> =
+    private suspend fun hentArbeidsforholdPerOrgnr(fnr: String): Map<Orgnr, List<Arbeidsforhold>> =
         cache
             .getOrPut(fnr) {
                 httpClient
@@ -64,9 +51,9 @@ class AaregClient(
                         contentType(ContentType.Application.Json)
                         bearerAuth(getAccessToken())
                         header("Nav-Personident", fnr)
-                        header("X-Correlation-ID", callId)
-                    }.body<List<Arbeidsforhold>>()
-            }.groupBy { it.arbeidssted.organisasjonsnummer() }
+                    }.body<ArbeidsforholdOversikt>()
+            }.arbeidsforholdoversikter
+            .groupBy { it.arbeidssted.organisasjonsnummer() }
             .mapKeysNotNull {
                 if (it != null && Orgnr.erGyldig(it)) {
                     Orgnr(it)

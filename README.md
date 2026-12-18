@@ -17,7 +17,7 @@ Dersom versjon allerede eksisterer så vil workflow feile med `409 Conflict`.
 
 ***gradle.build.kts***
 ```kts
-val aaregClientVersion: String by project
+val aaregClientVersion = project.property("aaregClientVersion") as String
 
 dependencies {
     implementation("no.nav.helsearbeidsgiver:aareg-client:$aaregClientVersion")
@@ -35,7 +35,7 @@ fun main() {
 
     val aaregClient = AaregClient(url) { "et gyldig token" }
 
-    val arbeidsforhold = runBlocking { aaregClient.hentArbeidsforhold("fnr", "callId") }
+    val arbeidsforhold = runBlocking { aaregClient.hentArbeidsforhold("fnr") }
     println(arbeidsforhold)
 }
 ```
