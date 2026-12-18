@@ -10,8 +10,8 @@ import io.ktor.client.plugins.ServerResponseException
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.test.runTest
-import no.nav.helsearbeidsgiver.utils.json.serializer.list
 import no.nav.helsearbeidsgiver.utils.json.toJson
+import no.nav.helsearbeidsgiver.utils.test.date.april
 import no.nav.helsearbeidsgiver.utils.test.date.januar
 import no.nav.helsearbeidsgiver.utils.test.date.juli
 import no.nav.helsearbeidsgiver.utils.test.date.juni
@@ -25,16 +25,28 @@ class AaregClientTest :
     FunSpec({
 
         test("hentAnsettelsesperioder gir ikke-tom liste med perioder") {
-            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to MockResponse.arbeidsforhold)
+            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to MockResponse.arbeidsforholdOversikt)
 
-            val response = mockAaregClient.hentAnsettelsesperioder("22018520056", "call-id")
+            val response = mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
 
             val expectedAnsettelsesperioder =
                 mapOf(
+                    Orgnr("910825518") to
+                        setOf(
+                            Periode(fom = 1.januar(2014), tom = null),
+                        ),
+                    Orgnr("972674818") to
+                        setOf(
+                            Periode(fom = 1.januar(2020), tom = null),
+                        ),
                     Orgnr("896929119") to
                         setOf(
-                            Periode(fom = 22.januar(2001), tom = null),
-                            Periode(fom = 15.mars(2001), tom = null),
+                            Periode(fom = 15.mars(2012), tom = null),
+                        ),
+                    Orgnr("824771332") to
+                        setOf(
+                            Periode(fom = 1.januar(2020), tom = 30.april(2021)),
+                            Periode(fom = 10.mars(2022), tom = 4.juli(2022)),
                         ),
                 )
 
@@ -43,23 +55,18 @@ class AaregClientTest :
 
         test("hentAnsettelsesperioder filtrerer ut arbeidsforhold der arbeidsgiver ikke har gyldig orgnr") {
             val orgnr = Orgnr.genererGyldig()
-            val arbeidsforhold =
-                listOf(
-                    Arbeidsforhold(
-                        Arbeidssted(ArbeidsstedType.UNDERENHET, listOf(Ident(IdentType.ORGANISASJONSNUMMER, orgnr.verdi))),
-                        Ansettelsesperiode(startdato = 3.januar(2021), sluttdato = 7.september(2021)),
-                        listOf(AnsettelsesdetaljResponse()),
-                    ),
-                    Arbeidsforhold(
-                        Arbeidssted(ArbeidsstedType.PERSON, listOf(Ident(IdentType.FOLKEREGISTERIDENT, "12345678901"))),
-                        Ansettelsesperiode(startdato = 8.juni(2021), sluttdato = 8.juli(2021)),
-                        listOf(AnsettelsesdetaljResponse()),
-                    ),
+            val arbeidsforholdOversikt =
+                ArbeidsforholdOversikt(
+                    arbeidsforholdoversikter =
+                        listOf(
+                            mockArbeidsforhold(orgnr),
+                            mockArbeidsforhold().medPersonArbeidssted(),
+                        ),
                 )
 
-            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to arbeidsforhold.toJson(Arbeidsforhold.serializer().list()).toString())
+            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to arbeidsforholdOversikt.toJson(ArbeidsforholdOversikt.serializer()).toString())
 
-            val response = mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi, "call-id")
+            val response = mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
 
             val expectedAnsettelsesperioder =
                 mapOf(
@@ -73,24 +80,57 @@ class AaregClientTest :
         }
 
         test("hentAnsettelsesforhold gir ikke-tom liste med ansettelsesinfo") {
-            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to MockResponse.arbeidsforhold)
+            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to MockResponse.arbeidsforholdOversikt)
 
-            val response = mockAaregClient.hentAnsettelsesforhold("22018520056", "call-id")
+            val response = mockAaregClient.hentAnsettelsesforhold(Fnr.genererGyldig().verdi)
 
             val expectedAnsettelsesforhold =
                 mapOf(
+                    Orgnr("910825518") to
+                        listOf(
+                            Ansettelsesforhold(
+                                startdato = 1.januar(2014),
+                                sluttdato = null,
+                                yrkeskode = "1231119",
+                                yrkesbeskrivelse = "KONTORLEDER",
+                                stillingsprosent = 100.0,
+                            ),
+                        ),
+                    Orgnr("972674818") to
+                        listOf(
+                            Ansettelsesforhold(
+                                startdato = 1.januar(2020),
+                                sluttdato = null,
+                                yrkeskode = "1233101",
+                                yrkesbeskrivelse = "ABONNEMENTSJEF",
+                                stillingsprosent = 100.0,
+                            ),
+                        ),
                     Orgnr("896929119") to
                         listOf(
                             Ansettelsesforhold(
-                                startdato = 22.januar(2001),
+                                startdato = 15.mars(2012),
                                 sluttdato = null,
-                                yrkeskode = "1210147",
-                                yrkesbeskrivelse = "STYRER (BARNEHAGE - OVER 9 ANSATTE - PRIVAT VIRKSOMHET)",
+                                yrkeskode = "6411104",
+                                yrkesbeskrivelse = "FISKER",
                                 stillingsprosent = 100.0,
                             ),
+                        ),
+                    Orgnr("824771332") to
+                        listOf(
                             Ansettelsesforhold(
-                                startdato = 15.mars(2001),
-                                sluttdato = null,
+                                startdato = 1.januar(2020),
+                                sluttdato = 30.april(2021),
+                                yrkeskode = "1210160",
+                                yrkesbeskrivelse = "STYREMEDLEM",
+                                stillingsprosent = 0.0,
+                            ),
+                            Ansettelsesforhold(
+                                startdato = 10.mars(2022),
+                                sluttdato = 4.juli(2022),
+                                yrkeskode = "9120105",
+                                yrkesbeskrivelse = "DOKTOR PROKTOR",
+                                stillingsprosent = 45.0,
                             ),
                         ),
                 )
@@ -100,29 +140,30 @@ class AaregClientTest :
 
         test("hentAnsettelsesforhold filtrerer ut arbeidsforhold der arbeidsgiver ikke har gyldig orgnr") {
             val orgnr = Orgnr.genererGyldig()
-            val arbeidsforhold =
-                listOf(
-                    Arbeidsforhold(
-                        Arbeidssted(ArbeidsstedType.UNDERENHET, listOf(Ident(IdentType.ORGANISASJONSNUMMER, orgnr.verdi))),
-                        Ansettelsesperiode(startdato = 3.januar(2021), sluttdato = 7.september(2021)),
-                        listOf(AnsettelsesdetaljResponse()),
-                    ),
-                    Arbeidsforhold(
-                        Arbeidssted(ArbeidsstedType.PERSON, listOf(Ident(IdentType.FOLKEREGISTERIDENT, "12345678901"))),
-                        Ansettelsesperiode(startdato = 8.juni(2021), sluttdato = 8.juli(2021)),
-                        listOf(AnsettelsesdetaljResponse()),
-                    ),
+            val arbeidsforholdOversikt =
+                ArbeidsforholdOversikt(
+                    arbeidsforholdoversikter =
+                        listOf(
+                            mockArbeidsforhold(orgnr),
+                            mockArbeidsforhold(orgnr).medPersonArbeidssted(),
+                        ),
                 )
 
-            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to arbeidsforhold.toJson(Arbeidsforhold.serializer().list()).toString())
+            val mockAaregClient = mockAaregClient(HttpStatusCode.OK to arbeidsforholdOversikt.toJson(ArbeidsforholdOversikt.serializer()).toString())
 
-            val response = mockAaregClient.hentAnsettelsesforhold(Fnr.genererGyldig().verdi, "call-id")
+            val response = mockAaregClient.hentAnsettelsesforhold(Fnr.genererGyldig().verdi)
 
             val expectedAnsettelsesforhold =
                 mapOf(
                     orgnr to
                         listOf(
-                            Ansettelsesforhold(startdato = 3.januar(2021), sluttdato = 7.september(2021)),
+                            Ansettelsesforhold(
+                                startdato = 3.januar(2021),
+                                sluttdato = 7.september(2021),
+                                yrkeskode = "45774",
+                                yrkesbeskrivelse = "Mekker",
+                                stillingsprosent = 92.3,
+                            ),
                         ),
                 )
 
@@ -133,7 +174,7 @@ class AaregClientTest :
             val mockAaregClient = mockAaregClient(HttpStatusCode.OK to MockResponse.error)
 
             shouldThrowExactly<JsonConvertException> {
-                mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi, "54-56 That's My Number")
+                mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
             }
         }
 
@@ -142,7 +183,7 @@ class AaregClientTest :
 
             val e =
                 shouldThrowExactly<ClientRequestException> {
-                    mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi, "mock call-id")
+                    mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
                 }
 
             e.response.status shouldBe HttpStatusCode.BadRequest
@@ -154,12 +195,12 @@ class AaregClientTest :
                     HttpStatusCode.InternalServerError to "",
                     HttpStatusCode.InternalServerError to "",
                     HttpStatusCode.InternalServerError to "",
-                    HttpStatusCode.OK to MockResponse.arbeidsforhold,
+                    HttpStatusCode.OK to MockResponse.arbeidsforholdOversikt,
                 )
 
             runTest {
                 shouldNotThrowAny {
-                    mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi, "mock call-id")
+                    mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
                 }
             }
         }
@@ -176,7 +217,7 @@ class AaregClientTest :
             runTest {
                 val e =
                     shouldThrowExactly<ServerResponseException> {
-                        mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi, "mock call-id")
+                        mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
                     }
 
                 e.response.status shouldBe HttpStatusCode.InternalServerError
@@ -190,12 +231,52 @@ class AaregClientTest :
                     HttpStatusCode.OK to "timeout",
                     HttpStatusCode.OK to "timeout",
                     HttpStatusCode.OK to "timeout",
-                    HttpStatusCode.OK to MockResponse.arbeidsforhold,
+                    HttpStatusCode.OK to MockResponse.arbeidsforholdOversikt,
                 )
             runTest {
                 shouldNotThrowAny {
-                    mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi, "mock call-id")
+                    mockAaregClient.hentAnsettelsesperioder(Fnr.genererGyldig().verdi)
                 }
             }
         }
     })
+
+private fun mockArbeidsforhold(orgnr: Orgnr = Orgnr.genererGyldig()): Arbeidsforhold =
+    Arbeidsforhold(
+        arbeidssted =
+            Arbeidssted(
+                type = Arbeidssted.TYPE_UNDERENHET,
+                identer =
+                    listOf(
+                        Ident(
+                            type = Ident.TYPE_ORGANISASJONSNUMMER,
+                            ident = orgnr.verdi,
+                        ),
+                    ),
+            ),
+        startdato = 3.januar(2021),
+        sluttdato = 7.september(2021),
+        yrke =
+            Yrke(
+                kode = "45774",
+                beskrivelse = "Mekker",
+            ),
+        avtaltStillingsprosent = 92.3,
+    )
+
+private fun Arbeidsforhold.medPersonArbeidssted(): Arbeidsforhold =
+    copy(
+        arbeidssted =
+            Arbeidssted(
+                type = "Person",
+                identer =
+                    listOf(
+                        Ident(
+                            type = "FOLKEREGISTERIDENT",
+                            ident = Fnr.genererGyldig().toString(),
+                        ),
+                    ),
+            ),
+        startdato = 8.juni(2021),
+        sluttdato = 8.juli(2021),
+    )

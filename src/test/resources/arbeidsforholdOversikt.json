@@ -1,0 +1,115 @@
+{
+  "arbeidsforholdoversikter": [
+    {
+      "arbeidssted": {
+        "type": "Underenhet",
+        "identer": [
+          {
+            "type": "ORGANISASJONSNUMMER",
+            "ident": "910825518"
+          }
+        ]
+      },
+      "startdato": "2014-01-01",
+      "yrke": {
+        "kode": "1231119",
+        "beskrivelse": "KONTORLEDER"
+      },
+      "avtaltStillingsprosent": 100
+    },
+    {
+      "arbeidssted": {
+        "type": "Underenhet",
+        "identer": [
+          {
+            "type": "ORGANISASJONSNUMMER",
+            "ident": "972674818"
+          }
+        ]
+      },
+      "startdato": "2020-01-01",
+      "yrke": {
+        "kode": "1233101",
+        "beskrivelse": "ABONNEMENTSJEF"
+      },
+      "avtaltStillingsprosent": 100
+    },
+    {
+      "arbeidssted": {
+        "type": "Underenhet",
+        "identer": [
+          {
+            "type": "ORGANISASJONSNUMMER",
+            "ident": "896929119"
+          }
+        ]
+      },
+      "startdato": "2012-03-15",
+      "yrke": {
+        "kode": "6411104",
+        "beskrivelse": "FISKER"
+      },
+      "avtaltStillingsprosent": 100
+    },
+    {
+      "arbeidssted": {
+        "type": "Person",
+        "identer": [
+          {
+            "type": "AKTORID",
+            "ident": "2005579084646",
+            "gjeldende": true
+          },
+          {
+            "type": "FOLKEREGISTERIDENT",
+            "ident": "0011223344550",
+            "gjeldende": true
+          }
+        ]
+      },
+      "startdato": "2020-01-01",
+      "sluttdato": "2020-01-03",
+      "yrke": {
+        "kode": "9120105",
+        "beskrivelse": "ALTMULIGMANN (PRIVATHJEM)"
+      }
+    },
+    {
+      "arbeidssted": {
+        "type": "Underenhet",
+        "identer": [
+          {
+            "type": "ORGANISASJONSNUMMER",
+            "ident": "824771332"
+          }
+        ]
+      },
+      "startdato": "2020-01-01",
+      "sluttdato": "2021-04-30",
+      "yrke": {
+        "kode": "1210160",
+        "beskrivelse": "STYREMEDLEM"
+      },
+      "avtaltStillingsprosent": 0
+    },
+    {
+      "arbeidssted": {
+        "type": "Underenhet",
+        "identer": [
+          {
+            "type": "ORGANISASJONSNUMMER",
+            "ident": "824771332"
+          }
+        ]
+      },
+      "startdato": "2022-03-10",
+      "sluttdato": "2022-07-04",
+      "yrke": {
+        "kode": "9120105",
+        "beskrivelse": "DOKTOR PROKTOR"
+      },
+      "avtaltStillingsprosent": 45
+    }
+  ],
+  "totalAntall": 6
+}
