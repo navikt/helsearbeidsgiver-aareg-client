@@ -2,30 +2,23 @@
 
 package no.nav.helsearbeidsgiver.aareg
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import no.nav.helsearbeidsgiver.utils.json.serializer.LocalDateSerializer
 import java.time.LocalDate
 
 @Serializable
+internal data class ArbeidsforholdOversikt(
+    val arbeidsforholdoversikter: List<Arbeidsforhold>,
+)
+
+@Serializable
 internal data class Arbeidsforhold(
     val arbeidssted: Arbeidssted,
-    val ansettelsesperiode: Ansettelsesperiode,
-    val ansettelsesdetaljer: List<AnsettelsesdetaljResponse>,
-)
-
-@Serializable
-internal data class AnsettelsesdetaljResponse(
-    val yrke: Yrke? = null,
+    val startdato: LocalDate,
+    val sluttdato: LocalDate? = null,
+    val yrke: Yrke,
     val avtaltStillingsprosent: Double? = null,
-    val rapporteringsmaaneder: Rapporteringsmaaneder? = null,
-)
-
-@Serializable
-internal data class Rapporteringsmaaneder(
-    val fra: String? = null,
-    val til: String? = null,
 )
 
 @Serializable
@@ -36,42 +29,29 @@ internal data class Yrke(
 
 @Serializable
 internal data class Arbeidssted(
-    val type: ArbeidsstedType,
-    val identer: List<Ident>,
+    private val type: String,
+    private val identer: List<Ident>,
 ) {
+    companion object {
+        const val TYPE_UNDERENHET = "Underenhet"
+    }
+
     fun organisasjonsnummer(): String? =
-        if (type == ArbeidsstedType.UNDERENHET) {
-            identer.firstOrNull { it.type == IdentType.ORGANISASJONSNUMMER }?.ident
+        if (type == TYPE_UNDERENHET) {
+            identer
+                .firstOrNull { it.type == Ident.TYPE_ORGANISASJONSNUMMER }
+                ?.ident
         } else {
             null
         }
 }
 
 @Serializable
-internal enum class ArbeidsstedType {
-    @SerialName("Underenhet")
-    UNDERENHET,
-
-    @SerialName("Person")
-    PERSON,
-}
-
-@Serializable
 internal data class Ident(
-    val type: IdentType,
+    val type: String,
     val ident: String,
-    val gjeldende: Boolean? = null,
-)
-
-@Serializable
-internal enum class IdentType {
-    AKTORID,
-    FOLKEREGISTERIDENT,
-    ORGANISASJONSNUMMER,
+) {
+    companion object {
+        const val TYPE_ORGANISASJONSNUMMER = "ORGANISASJONSNUMMER"
+    }
 }
-
-@Serializable
-internal data class Ansettelsesperiode(
-    val startdato: LocalDate,
-    val sluttdato: LocalDate? = null,
-)

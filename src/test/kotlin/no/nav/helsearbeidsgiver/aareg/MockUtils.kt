@@ -15,7 +15,7 @@ import no.nav.helsearbeidsgiver.utils.test.resource.readResource
 import kotlin.time.Duration
 
 object MockResponse {
-    val arbeidsforhold = "aareg-arbeidsforhold.json".readResource()
+    val arbeidsforholdOversikt = "arbeidsforholdOversikt.json".readResource()
     val error = "error.json".readResource()
 }
 

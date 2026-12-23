@@ -76,8 +76,7 @@ dependencies {
 }
 
 fun RepositoryHandler.mavenNav(repo: String): MavenArtifactRepository {
-    val githubPassword: String by project
-
+    val githubPassword = project.property("githubPassword") as String
     return maven {
         setUrl("https://maven.pkg.github.com/navikt/$repo")
         credentials {
